@@ -288,8 +288,6 @@ void update_model_ip(display_model_t *model)
     }
 }
 
-void update_model_timestamp(display_model_t *model) { model->timestamp = time(NULL); }
-
 int main(void)
 {
     int res = 0;
