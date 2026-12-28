@@ -1,6 +1,7 @@
 #include "lcd_16x2_display.h"
 #include "hd44780.h"
 #include <stdlib.h>
+#include <string.h>
 
 struct lcd_16x2_ctx {
     struct hd44780 *dev;
@@ -34,20 +35,32 @@ static void lcd_16x2_clear(void *ctx)
     hd44780_clear(lcd->dev);
 }
 
+/* Printing restarts the scrolling of long lines, so only do it when the text changes */
+static void print_changed(struct lcd_16x2_ctx *lcd, char *current, const char *text, uint8_t line)
+{
+    if (strcmp(current, text) == 0)
+        return;
+
+    snprintf(current, MAX_PRINT_SIZE, "%s", text);
+    hd44780_print(lcd->dev, current, line);
+}
+
 static void lcd_16x2_update(void *ctx, const display_model_t *model)
 {
     if (!ctx)
         return;
 
     struct lcd_16x2_ctx *lcd = ctx;
+    char text[MAX_PRINT_SIZE];
 
-    /* Time + IP Address  */
+    /* Time + IP Address, without the seconds to have the time to scroll */
     struct tm timeinfo;
     localtime_r(&model->timestamp, &timeinfo);
     char time[32] = {0};
-    strftime(time, sizeof(time), "%Y-%m-%d %H:%M:%S", &timeinfo);
+    strftime(time, sizeof(time), "%H:%M", &timeinfo);
 
-    snprintf(lcd->line_1, sizeof(lcd->line_1), "%s | IP:%s", time, model->ip);
+    snprintf(text, sizeof(text), "%s IP:%s", time, model->ip);
+    print_changed(lcd, lcd->line_1, text, 0);
 
     /* Sensor Data */
     char htu21d[32] = {0};
@@ -58,11 +71,9 @@ static void lcd_16x2_update(void *ctx, const display_model_t *model)
         snprintf(htu21d, sizeof(htu21d), "HTU21D: Invalid data");
     }
 
-    snprintf(lcd->line_2, sizeof(lcd->line_2), "BMP280:T=%.1fC|P=%dhPa | HTU21D: %s",
+    snprintf(text, sizeof(text), "BMP280:T=%.1fC|P=%dhPa | HTU21D: %s",
              model->bmp280_temperature, (int)model->bmp280_pressure, htu21d);
-
-    hd44780_print(lcd->dev, lcd->line_1, 0);
-    hd44780_print(lcd->dev, lcd->line_2, 1);
+    print_changed(lcd, lcd->line_2, text, 1);
 }
 
 static void lcd_16x2_destroy(void *ctx)
@@ -89,7 +100,7 @@ display_t *lcd_16x2_create(struct I2cBus *bus)
     if (!disp)
         return NULL;
 
-    struct lcd_16x2_ctx *ctx = malloc(sizeof(struct lcd_16x2_ctx));
+    struct lcd_16x2_ctx *ctx = calloc(1, sizeof(struct lcd_16x2_ctx));
     if (!ctx) {
         free(disp);
         return NULL;
