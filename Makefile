@@ -20,6 +20,8 @@ SRC_DIRS := \
     pi-home-utils/i2c \
     pi-home-utils/db \
     pi-home-utils/model \
+    pi-home-utils/hub \
+    pi-home-utils/cjson \
     display \
     display/lcd_16x2/hd44780 \
     display/lcd_16x2/hd44780/low_level \
@@ -32,7 +34,7 @@ SRC_DIRS := \
 CFLAGS := -Wall -Wextra -O2
 CFLAGS += $(addprefix -I,$(SRC_DIRS))
 
-LDFLAGS := -lsqlite3
+LDFLAGS := -lsqlite3 -lm
 
 # =========================================================
 # Source and Object Files
@@ -42,6 +44,8 @@ SRCS := \
     pi-home-utils/i2c/i2c.c \
     pi-home-utils/db/db.c \
     pi-home-utils/model/model.c \
+    pi-home-utils/hub/hub_client.c \
+    pi-home-utils/cjson/cJSON.c \
     display/display.c \
     display/lcd_16x2/hd44780/hd44780.c \
     display/lcd_16x2/hd44780/low_level/low_level.c\
