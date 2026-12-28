@@ -7,6 +7,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#define SSD1306_WIDTH 128
+#define SSD1306_HEIGHT 32
+
+#define SSD1306_CHAR_WIDTH 5
+#define SSD1306_CHAR_HEIGHT 8
+#define SSD1306_SPACING 1
+#define SSD1306_CHARS_PER_LINE (SSD1306_WIDTH / (SSD1306_CHAR_WIDTH + SSD1306_SPACING))
+
 struct ssd1306;
 
 struct ssd1306 *ssd1306_create(struct I2cBus *i2c_bus);

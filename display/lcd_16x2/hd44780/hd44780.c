@@ -29,7 +29,6 @@
 
 #include "i2c.h"
 #include "low_level/low_level.h"
-#include "model.h"
 
 #define PCF8574_I2C_ADDR 0x27
 
