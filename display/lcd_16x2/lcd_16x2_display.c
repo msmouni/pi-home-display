@@ -1,4 +1,5 @@
 #include "lcd_16x2_display.h"
+#include "format.h"
 #include "hd44780.h"
 #include <stdlib.h>
 #include <string.h>
@@ -45,7 +46,7 @@ static void print_changed(struct lcd_16x2_ctx *lcd, char *current, const char *t
     hd44780_print(lcd->dev, current, line);
 }
 
-static void lcd_16x2_update(void *ctx, const display_model_t *model)
+static void lcd_16x2_update(void *ctx, const hub_state_t *state)
 {
     if (!ctx)
         return;
@@ -54,25 +55,19 @@ static void lcd_16x2_update(void *ctx, const display_model_t *model)
     char text[MAX_PRINT_SIZE];
 
     /* Time + IP Address, without the seconds to have the time to scroll */
-    struct tm timeinfo;
-    localtime_r(&model->timestamp, &timeinfo);
-    char time[32] = {0};
-    strftime(time, sizeof(time), "%H:%M", &timeinfo);
-
-    snprintf(text, sizeof(text), "%s IP:%s", time, model->ip);
+    format_time(text, sizeof(text), "%H:%M ");
+    size_t len = strlen(text);
+    format_ip(text + len, sizeof(text) - len, state);
     print_changed(lcd, lcd->line_1, text, 0);
 
     /* Sensor Data */
-    char htu21d[32] = {0};
-    if (model->htu21d_temperature != -1 && model->htu21d_humidity != -1) {
-        snprintf(htu21d, sizeof(htu21d), "T=%.2fC|H=%d%%", model->htu21d_temperature,
-                 (int)model->htu21d_humidity);
-    } else {
-        snprintf(htu21d, sizeof(htu21d), "HTU21D: Invalid data");
+    text[0] = '\0';
+    for (size_t i = 0; i < state->sensor_count; i++) {
+        char sensor[48];
+        len = strlen(text);
+        format_sensor(sensor, sizeof(sensor), &state->sensors[i]);
+        snprintf(text + len, sizeof(text) - len, "%s%s", i ? " | " : "", sensor);
     }
-
-    snprintf(text, sizeof(text), "BMP280:T=%.1fC|P=%dhPa | HTU21D: %s",
-             model->bmp280_temperature, (int)model->bmp280_pressure, htu21d);
     print_changed(lcd, lcd->line_2, text, 1);
 }
 

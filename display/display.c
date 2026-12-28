@@ -1,6 +1,5 @@
 #include "display.h"
 #include "lcd_16x2/lcd_16x2_display.h"
-#include "model.h"
 #include "oled_128x32/oled_display.h"
 #include <stdlib.h>
 #include <string.h>
@@ -31,12 +30,12 @@ void display_clear(display_t *disp)
     disp->ops->clear(disp->ctx);
 }
 
-void display_update(display_t *disp, const display_model_t *model)
+void display_update(display_t *disp, const hub_state_t *state)
 {
     if (!disp || !disp->ops || !disp->ops->update)
         return;
 
-    disp->ops->update(disp->ctx, model);
+    disp->ops->update(disp->ctx, state);
 }
 
 void display_destroy(display_t *disp)
