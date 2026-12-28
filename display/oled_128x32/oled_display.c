@@ -100,7 +100,6 @@ display_t *oled_128x32_create(struct I2cBus *bus)
 
     ctx->dev = ssd1306_create(bus);
 
-    disp->type = DISPLAY_OLED_128x32;
     disp->ctx = ctx;
     disp->ops = &oled_ops;
 

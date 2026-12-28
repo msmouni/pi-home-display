@@ -1,13 +1,8 @@
 #ifndef DISPLAY_H
 #define DISPLAY_H
 
+#include "i2c.h"
 #include "model.h"
-#include <stdbool.h>
-
-typedef enum display_type {
-    DISPLAY_OLED_128x32,
-    DISPLAY_LCD_16x2,
-} display_type_t;
 
 typedef struct display_ops {
     int (*init)(void *ctx);
@@ -17,13 +12,12 @@ typedef struct display_ops {
 } display_ops_t;
 
 typedef struct display {
-    display_type_t type;
-
     void *ctx;
     const display_ops_t *ops;
 } display_t;
 
-display_t *display_create(display_type_t type, void *cfg);
+/* type: "oled" or "lcd" */
+display_t *display_create(const char *type, struct I2cBus *bus);
 int display_init(display_t *disp);
 void display_clear(display_t *disp);
 void display_update(display_t *disp, const display_model_t *model);

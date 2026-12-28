@@ -1,5 +1,6 @@
 #include <arpa/inet.h>
 #include <fcntl.h>
+#include <getopt.h>
 #include <ifaddrs.h>
 #include <netinet/in.h>
 #include <signal.h>
@@ -16,7 +17,7 @@
 #include "i2c.h"
 #include "model.h"
 
-#define I2C_BUS "/dev/i2c-1"
+#define DEFAULT_I2C_BUS "/dev/i2c-1"
 #define DB_FILE "/var/lib/pi-home-sensors_data/data.db"
 #define DB_DATA_SIZE 100
 
@@ -288,9 +289,38 @@ void update_model_ip(display_model_t *model)
     }
 }
 
-int main(void)
+static void usage(const char *program)
 {
+    fprintf(stderr,
+            "Usage: %s -t oled|lcd [-b i2c_bus]\n"
+            "Default: %s\n",
+            program, DEFAULT_I2C_BUS);
+}
+
+int main(int argc, char **argv)
+{
+    const char *type = NULL;
+    char *bus_path = DEFAULT_I2C_BUS;
     int res = 0;
+    int opt;
+
+    while ((opt = getopt(argc, argv, "t:b:")) != -1) {
+        switch (opt) {
+        case 't':
+            type = optarg;
+            break;
+        case 'b':
+            bus_path = optarg;
+            break;
+        default:
+            usage(argv[0]);
+            return EXIT_FAILURE;
+        }
+    }
+    if (!type) {
+        usage(argv[0]);
+        return EXIT_FAILURE;
+    }
 
     // Set up signal handlers for SIGINT and SIGTERM
     signal(SIGINT, handle_signal);
@@ -299,17 +329,17 @@ int main(void)
     timer_t t_sensor = make_timer(SENSORS_SIG, sensor_handler, SENSOR_PERIOD_SEC);
     timer_t t_clock = make_timer(CLOCK_SIG, clock_handler, CLOCK_PERIOD_SEC);
 
-    struct I2cBus *bus = i2c_init(I2C_BUS);
+    struct I2cBus *bus = i2c_init(bus_path);
     if (!bus) {
-        fprintf(stderr, "Failed to open the I2C bus %s\n", I2C_BUS);
+        fprintf(stderr, "Failed to open the I2C bus %s\n", bus_path);
         res = -1;
         goto err_i2c_init;
     }
 
-    /* TODO: parse config file */
-    display_t *display = display_create(DISPLAY_OLED_128x32, bus);
+    display_t *display = display_create(type, bus);
     if (!display) {
-        fprintf(stderr, "Failed to create the display\n");
+        fprintf(stderr, "Failed to create the display '%s'\n", type);
+        usage(argv[0]);
         res = -1;
         goto err_display_create;
     }

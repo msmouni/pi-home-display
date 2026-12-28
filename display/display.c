@@ -3,26 +3,16 @@
 #include "model.h"
 #include "oled_128x32/oled_display.h"
 #include <stdlib.h>
+#include <string.h>
 
-display_t *display_create(display_type_t type, void *cfg)
+display_t *display_create(const char *type, struct I2cBus *bus)
 {
-    display_t *disp;
+    if (strcmp(type, "oled") == 0)
+        return oled_128x32_create(bus);
+    if (strcmp(type, "lcd") == 0)
+        return lcd_16x2_create(bus);
 
-    switch (type) {
-    case DISPLAY_OLED_128x32: {
-        disp = oled_128x32_create((struct I2cBus *)cfg);
-        break;
-    }
-    case DISPLAY_LCD_16x2: {
-        disp = lcd_16x2_create((struct I2cBus *)cfg);
-        break;
-    }
-
-    default:
-        return NULL;
-    }
-
-    return disp;
+    return NULL;
 }
 
 int display_init(display_t *disp)

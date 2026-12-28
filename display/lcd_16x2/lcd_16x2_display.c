@@ -108,7 +108,6 @@ display_t *lcd_16x2_create(struct I2cBus *bus)
 
     ctx->dev = hd44780_create(bus);
 
-    disp->type = DISPLAY_LCD_16x2;
     disp->ctx = ctx;
     disp->ops = &lcd_16x2_ops;
 
