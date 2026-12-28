@@ -299,10 +299,17 @@ int main(void)
     timer_t t_sensor = make_timer(SENSORS_SIG, sensor_handler, SENSOR_PERIOD_SEC);
     timer_t t_clock = make_timer(CLOCK_SIG, clock_handler, CLOCK_PERIOD_SEC);
 
+    struct I2cBus *bus = i2c_init(I2C_BUS);
+    if (!bus) {
+        fprintf(stderr, "Failed to open the I2C bus %s\n", I2C_BUS);
+        res = -1;
+        goto err_i2c_init;
+    }
+
     /* TODO: parse config file */
-    display_t *display = display_create(DISPLAY_LAFVIN, "/tmp/lafvin_display.sock");
+    display_t *display = display_create(DISPLAY_OLED_128x32, bus);
     if (!display) {
-        fprintf(stderr, "Failed to create LAFVIN display\n");
+        fprintf(stderr, "Failed to create the display\n");
         res = -1;
         goto err_display_create;
     }
@@ -354,10 +361,13 @@ int main(void)
     if (sens_db)
         sensors_db_close(sens_db);
 
-err_display_create:
+err_display_init:
     display_destroy(display);
 
-err_display_init:
+err_display_create:
+    i2c_close(bus);
+
+err_i2c_init:
     // Cleanup before exiting
     timer_delete(t_sensor);
     timer_delete(t_clock);

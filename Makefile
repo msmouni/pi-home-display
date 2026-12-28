@@ -24,8 +24,7 @@ SRC_DIRS := \
     display/lcd_16x2/hd44780 \
     display/lcd_16x2/hd44780/low_level \
     display/oled_128x32 \
-    display/oled_128x32/ssd1306 \
-    display/lafvin
+    display/oled_128x32/ssd1306
 
 # =========================================================
 # Compiler / Linker flags
@@ -48,8 +47,7 @@ SRCS := \
     display/lcd_16x2/hd44780/low_level/low_level.c\
     display/lcd_16x2/lcd_16x2_display.c \
     display/oled_128x32/oled_display.c \
-    display/oled_128x32/ssd1306/ssd1306.c \
-    display/lafvin/lafvin_display.c 
+    display/oled_128x32/ssd1306/ssd1306.c
 
 OBJS := $(SRCS:%.c=$(OBJ_DIR)/%.o)
 
