@@ -8,6 +8,8 @@
 #include "i2c.h"
 #include <stdint.h>
 
+#define MAX_PRINT_SIZE 128
+
 struct hd44780;
 
 struct hd44780 *hd44780_create(struct I2cBus *i2c_bus);

@@ -1,33 +1,20 @@
 #include "display.h"
-#include "lafvin/lafvin_display.h"
+#include "console/console_display.h"
 #include "lcd_16x2/lcd_16x2_display.h"
-#include "model.h"
 #include "oled_128x32/oled_display.h"
 #include <stdlib.h>
+#include <string.h>
 
-display_t *display_create(display_type_t type, void *cfg)
+display_t *display_create(const char *type, struct I2cBus *bus)
 {
-    display_t *disp;
+    if (strcmp(type, "oled") == 0)
+        return oled_128x32_create(bus);
+    if (strcmp(type, "lcd") == 0)
+        return lcd_16x2_create(bus);
+    if (strcmp(type, "console") == 0)
+        return console_display_create();
 
-    switch (type) {
-    case DISPLAY_OLED_128x32: {
-        disp = oled_128x32_create((struct I2cBus *)cfg);
-        break;
-    }
-    case DISPLAY_LCD_16x2: {
-        disp = lcd_16x2_create((struct I2cBus *)cfg);
-        break;
-    }
-    case DISPLAY_LAFVIN: {
-        disp = lafvin_display_create((char *)cfg);
-        break;
-    }
-
-    default:
-        return NULL;
-    }
-
-    return disp;
+    return NULL;
 }
 
 int display_init(display_t *disp)
@@ -46,19 +33,20 @@ void display_clear(display_t *disp)
     disp->ops->clear(disp->ctx);
 }
 
-void display_update(display_t *disp, const display_model_t *model)
+void display_update(display_t *disp, const hub_state_t *state)
 {
     if (!disp || !disp->ops || !disp->ops->update)
         return;
 
-    disp->ops->update(disp->ctx, model);
+    disp->ops->update(disp->ctx, state);
 }
 
 void display_destroy(display_t *disp)
 {
-    if (!disp || !disp->ops || !disp->ops->destroy)
+    if (!disp)
         return;
 
-    disp->ops->destroy(disp->ctx);
+    if (disp->ops && disp->ops->destroy)
+        disp->ops->destroy(disp->ctx);
     free(disp);
 }

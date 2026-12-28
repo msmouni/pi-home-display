@@ -1,14 +1,16 @@
 #include "oled_display.h"
+#include "format.h"
 #include "ssd1306.h"
 #include <stdlib.h>
+#include <time.h>
+
+#define LINE_SIZE (SSD1306_CHARS_PER_LINE + 1)
+
+#define SENSOR_LINES 2
+#define PAGE_DURATION_S 5 /* when there are more sensors than lines */
 
 struct oled_ctx {
     struct ssd1306 *dev;
-
-    char line_1[MAX_PRINT_SIZE];
-    char line_2[MAX_PRINT_SIZE];
-    char line_3[MAX_PRINT_SIZE];
-    char line_4[MAX_PRINT_SIZE];
 };
 
 static int oled_init(void *ctx)
@@ -36,36 +38,29 @@ static void oled_clear(void *ctx)
     ssd1306_clear(oled->dev);
 }
 
-static void oled_update(void *ctx, const display_model_t *model)
+static void oled_update(void *ctx, const hub_state_t *state)
 {
     if (!ctx)
         return;
 
     struct oled_ctx *oled = ctx;
+    char line[LINE_SIZE];
 
-    /* Time */
-    struct tm timeinfo;
-    localtime_r(&model->timestamp, &timeinfo);
-    strftime(oled->line_1, sizeof(oled->line_1), "%Y-%m-%d %H:%M:%S", &timeinfo);
+    format_time(line, sizeof(line), "%Y-%m-%d %H:%M:%S");
+    ssd1306_draw_line(oled->dev, 0, line);
 
-    /* IP Address */
-    snprintf(oled->line_2, sizeof(oled->line_2), "IP:%s", model->ip);
+    format_ip(line, sizeof(line), state);
+    ssd1306_draw_line(oled->dev, 1, line);
 
-    /* Sensor Data */
-    snprintf(oled->line_3, sizeof(oled->line_3), "T=%.1fC|P=%dhPa", model->bmp280_temperature,
-             (int)model->bmp280_pressure);
+    size_t pages = (state->sensor_count + SENSOR_LINES - 1) / SENSOR_LINES;
+    size_t first = pages ? (time(NULL) / PAGE_DURATION_S % pages) * SENSOR_LINES : 0;
 
-    if (model->htu21d_temperature != -1 && model->htu21d_humidity != -1) {
-        snprintf(oled->line_4, sizeof(oled->line_4), "T=%.2fC|H=%d%%", model->htu21d_temperature,
-                 (int)model->htu21d_humidity);
-    } else {
-        snprintf(oled->line_4, sizeof(oled->line_4), "HTU21D: Invalid data");
+    for (size_t i = 0; i < SENSOR_LINES; i++) {
+        line[0] = '\0';
+        if (first + i < state->sensor_count)
+            format_sensor(line, sizeof(line), &state->sensors[first + i]);
+        ssd1306_draw_line(oled->dev, 2 + i, line);
     }
-
-    ssd1306_draw_line(oled->dev, 0, oled->line_1);
-    ssd1306_draw_line(oled->dev, 1, oled->line_2);
-    ssd1306_draw_line(oled->dev, 2, oled->line_3);
-    ssd1306_draw_line(oled->dev, 3, oled->line_4);
 }
 
 static void oled_destroy(void *ctx)
@@ -100,7 +95,6 @@ display_t *oled_128x32_create(struct I2cBus *bus)
 
     ctx->dev = ssd1306_create(bus);
 
-    disp->type = DISPLAY_OLED_128x32;
     disp->ctx = ctx;
     disp->ops = &oled_ops;
 
