@@ -47,6 +47,7 @@ SRCS := \
     pi-home-utils/hub/hub_client.c \
     pi-home-utils/cjson/cJSON.c \
     display/display.c \
+    display/format.c \
     display/lcd_16x2/hd44780/hd44780.c \
     display/lcd_16x2/hd44780/low_level/low_level.c\
     display/lcd_16x2/lcd_16x2_display.c \
