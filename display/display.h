@@ -16,7 +16,7 @@ typedef struct display {
     const display_ops_t *ops;
 } display_t;
 
-/* type: "oled" or "lcd" */
+/* type: "oled", "lcd", or "console" to print on the standard output (bus is then not used) */
 display_t *display_create(const char *type, struct I2cBus *bus);
 int display_init(display_t *disp);
 void display_clear(display_t *disp);

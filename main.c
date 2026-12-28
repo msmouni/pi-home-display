@@ -23,7 +23,7 @@ static void handle_signal(int signal)
 static void usage(const char *program)
 {
     fprintf(stderr,
-            "Usage: %s -t oled|lcd [-b i2c_bus] [-s hub_socket]\n"
+            "Usage: %s -t oled|lcd|console [-b i2c_bus] [-s hub_socket]\n"
             "Defaults: %s, %s\n",
             program, DEFAULT_I2C_BUS, HUB_SOCKET_PATH);
 }
@@ -75,10 +75,12 @@ int main(int argc, char **argv)
     display_t *display = NULL;
     hub_client_t *hub = NULL;
 
-    bus = i2c_init(bus_path);
-    if (!bus) {
-        fprintf(stderr, "Failed to open the I2C bus %s\n", bus_path);
-        goto cleanup;
+    if (strcmp(type, "console") != 0) {
+        bus = i2c_init(bus_path);
+        if (!bus) {
+            fprintf(stderr, "Failed to open the I2C bus %s\n", bus_path);
+            goto cleanup;
+        }
     }
 
     display = display_create(type, bus);

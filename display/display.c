@@ -1,4 +1,5 @@
 #include "display.h"
+#include "console/console_display.h"
 #include "lcd_16x2/lcd_16x2_display.h"
 #include "oled_128x32/oled_display.h"
 #include <stdlib.h>
@@ -10,6 +11,8 @@ display_t *display_create(const char *type, struct I2cBus *bus)
         return oled_128x32_create(bus);
     if (strcmp(type, "lcd") == 0)
         return lcd_16x2_create(bus);
+    if (strcmp(type, "console") == 0)
+        return console_display_create();
 
     return NULL;
 }
