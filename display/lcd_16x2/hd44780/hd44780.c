@@ -163,13 +163,18 @@ int hd44780_init(struct hd44780 *self)
 
     atomic_store(&self->running, true);
     ret = pthread_create(&self->thread, NULL, hd44780_thread, self);
+    if (ret != 0)
+        atomic_store(&self->running, false);
 
     return ret;
 }
 
 void hd44780_destroy(struct hd44780 *disp)
 {
-    atomic_store(&disp->running, false);
+    /* Not running when the initialization failed */
+    if (!atomic_exchange(&disp->running, false))
+        return;
+
     pthread_join(disp->thread, NULL);
     pthread_mutex_destroy(&disp->lock);
 }

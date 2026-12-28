@@ -56,9 +56,10 @@ void display_update(display_t *disp, const display_model_t *model)
 
 void display_destroy(display_t *disp)
 {
-    if (!disp || !disp->ops || !disp->ops->destroy)
+    if (!disp)
         return;
 
-    disp->ops->destroy(disp->ctx);
+    if (disp->ops && disp->ops->destroy)
+        disp->ops->destroy(disp->ctx);
     free(disp);
 }
